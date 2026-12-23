@@ -15,7 +15,7 @@ const oldOrder=['🦄','🌈','🐙','🚀','🦖','🍓','🐳','🎈','🦋','
 // Az első két változat ruhái ennyi fogmosásnál nyíltak meg; a régi mentésből ezek megmaradnak.
 const oldClothes=[['bow',2],['hat',6],['glasses',14],['phones',28],['crown',42],['flowers',60],['wizard',90]];
 export const extras=Object.freeze(belongings.filter(id=>!starters.includes(id)));
-export const emptyLog=()=>({version:3,total:0,days:{},items:{},badges:[],owned:[...starters],wear:{},fur:'violet',scene:'ej',food:{apple:2,donut:1},snacked:false});
+export const emptyLog=()=>({version:3,total:0,days:{},items:{},badges:[],owned:[...starters],wear:{},fur:'tiger',scene:'ej',food:{apple:2,donut:1},snacked:false});
 export function validateLog(raw){
  if(!raw||![1,2,3].includes(raw.version)||!Number.isSafeInteger(raw.total)||raw.total<0||!raw.days||typeof raw.days!=='object'||Array.isArray(raw.days))throw new Error('Invalid log');
  const days={};
@@ -35,7 +35,9 @@ export function validateLog(raw){
   const owned=[...new Set([...starters,...oldClothes.filter(([,need])=>raw.total>=need).map(([id])=>id)])],worn=clothes.find(c=>c.id===raw.wear&&owned.includes(c.id));
   return {...emptyLog(),...base,owned,wear:worn?{[worn.slot]:worn.id}:{}};
  }
- const {owned,wear,fur,scene,food}=raw,mine=(list,id)=>owned.includes(id)&&list.some(x=>x.id===id);
+ // A kék tigris előtti mentésben Derpy még lila volt: megkapja az új bundát, minden mása marad.
+ const late=Array.isArray(raw.owned)&&!raw.owned.includes('tiger'),owned=late?[...raw.owned,'tiger']:raw.owned,fur=late&&raw.fur==='violet'?'tiger':raw.fur;
+ const {wear,scene,food}=raw,mine=(list,id)=>owned.includes(id)&&list.some(x=>x.id===id);
  if(!Array.isArray(owned)||new Set(owned).size!==owned.length||owned.some(id=>!belongings.includes(id))||starters.some(id=>!owned.includes(id)))throw new Error('Invalid log');
  if(!wear||typeof wear!=='object'||Array.isArray(wear)||Object.entries(wear).some(([slot,id])=>!slotsOfBody.includes(slot)||!mine(clothes.filter(c=>c.slot===slot),id)))throw new Error('Invalid log');
  if(!mine(furs,fur)||!mine(scenes,scene)||typeof raw.snacked!=='boolean')throw new Error('Invalid log');
@@ -91,7 +93,7 @@ export const badgeList=Object.freeze([
  {id:'set',icon:'🧩',title:'Első teljes gyűjtemény',goal:1,value:setsDone},
  {id:'all',icon:'💎',title:'Mind a hat gyűjtemény',goal:6,value:setsDone},
  {id:'gold',icon:'✨',title:'10 aranykincs',goal:10,value:l=>Object.values(l.items).filter(n=>n===2).length},
- {id:'style',icon:'👒',title:'Divatcica · 10 ruha',goal:10,value:l=>clothes.filter(c=>l.owned.includes(c.id)).length},
+ {id:'style',icon:'👒',title:'Divattigris · 10 ruha',goal:10,value:l=>clothes.filter(c=>l.owned.includes(c.id)).length},
  {id:'artist',icon:'🎨',title:'Bundafestő · 7 spray',goal:7,value:l=>furs.filter(c=>l.owned.includes(c.id)).length}
 ].map(Object.freeze));
 

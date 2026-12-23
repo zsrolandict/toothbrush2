@@ -1,12 +1,12 @@
-// Derpy cica. Eredeti rajz, a játékhoz készült: a bundát a program rajzolja szálanként.
+// Derpy, a kék tigris. Eredeti rajz, a játékhoz készült: a bundát a program rajzolja szálanként.
 import {clothes,furs,slotsOfBody} from './closet.mjs';
 let seed=7;
 const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join()+')';
-function fur({coats,belly,pick}){
+function fur({coats,belly,pick,tiger}){
  seed=7;const tones=[...coats,belly].flatMap(([a,b])=>Array.from({length:9},(_,i)=>mix(a,b,i/8))),rows=tones.map(()=>'');
  // Világos szőr a száj körül, máshol a választott bunda mintája.
- const coat=(x,y)=>((x-200)/122)**2+((y-276)/92)**2<1?coats.length:pick(x,y);
+ const coat=(x,y)=>((x-200)/122)**2+((y-276)/92)**2<1||(tiger&&Math.abs(x-200)>88&&y>232)?coats.length:pick(x,y);
  const strand=(x,y,angle,length,width,tone)=>{
   const c=Math.cos(angle),n=Math.sin(angle),bend=(rnd()-.5)*length*.5,f=v=>v.toFixed(1);
   rows[coat(x,y)*9+Math.max(0,Math.min(8,tone))]+=`M${f(x-n*width)} ${f(y+c*width)}Q${f(x+c*length*.6-n*bend)} ${f(y+n*length*.6+c*bend)} ${f(x+c*length)} ${f(y+n*length)}Q${f(x+c*length*.5-n*bend)} ${f(y+n*length*.5+c*bend)} ${f(x+n*width)} ${f(y-c*width)}z`;
@@ -23,14 +23,17 @@ function fur({coats,belly,pick}){
 const teeth=(y,h,low)=>Array.from({length:6},(_,i)=>`<path d="M${112+i*30} ${y}h26${!low&&(i===0||i===5)?`q0 ${h*.8} -13 ${h+13}q-13-13-13-${h+13}z`:`v${h-9}q0 9-9 9h-8q-9 0-9-9z`}" ${low?`transform="rotate(180 ${125+i*30} ${y+h/2})"`:''} fill="url(#enamel)" stroke="#d8cbe8" stroke-width="1.5"/>`).join('');
 // Az egyik szem ide, a másik oda néz.
 const eye=(x,y,r,px,py)=>`<g><circle cx="${x}" cy="${y+3}" r="${r+3}" fill="#2d0f63" opacity=".5"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#white)"/><g class="pupils"><circle cx="${x+px}" cy="${y+py}" r="18" fill="url(#iris)"/><circle cx="${x+px}" cy="${y+py}" r="10" fill="#0d0524"/><circle cx="${x+px-6}" cy="${y+py-7}" r="5.5" fill="#fff"/><circle cx="${x+px+6}" cy="${y+py+7}" r="2.5" fill="#fff" opacity=".85"/></g></g>`;
-const ear=`<path d="M50 150Q34 40 66 6Q74-2 86 6Q132 34 160 78z" class="ear"/><path d="M50 150Q34 40 66 6Q74-2 86 6Q132 34 160 78" class="rim" fill="none" stroke-width="7" stroke-linejoin="round" stroke-dasharray="9 5"/><path d="M68 118Q56 50 76 28Q112 52 130 86z" fill="url(#earpink)"/><path d="M74 104q2-30 10-44M92 98q0-22 4-32" stroke="#fff4fb" stroke-width="4" stroke-linecap="round" opacity=".7" fill="none"/>`;
+const ear='<g transform="rotate(-24 90 100)"><path d="M46 128Q36 44 90 40Q144 44 134 128z" class="ear"/><path d="M46 128Q36 44 90 40Q144 44 134 128" class="rim" fill="none" stroke-width="8" stroke-dasharray="9 5"/><path d="M58 62q14-16 32-16q18 0 32 16" class="mark" fill="none" stroke-width="13" stroke-linecap="round"/><path d="M62 128Q56 70 90 68Q124 70 118 128z" fill="url(#earpink)"/><path d="M78 112q-2-18 4-28M94 110q-2-18 4-30" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8" fill="none"/></g>';
+// Kihegyesedő, kunkorodó tigriscsíkok; a másik oldal tükörkép.
+const half='<path d="M176 74q-14 14-8 38q12-12 18-34zM146 82q-24 6-32 26q20 0 38-16zM66 150q22 0 34 18q-22 6-40-2zM48 192q26-4 44 14q-24 10-46 2zM44 236q22-12 40-2q-14 18-38 18zM54 284q14-16 32-10q-8 20-26 26z"/><path d="M70 312q26-22 34-2q2 16-14 14" fill="none" class="mark" stroke-width="8" stroke-linecap="round"/>';
+const stripes=`<g class="marks"><path d="M200 66q-14 22 0 50q14-28 0-50z"/>${half}<g transform="matrix(-1 0 0 1 400 0)">${half}</g></g>`;
 const whiskers='<path d="M84 232Q40 214 2 222M82 250Q38 246 4 262M86 268Q50 276 22 298" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>';
 const paw=`<ellipse cx="86" cy="398" rx="47" ry="37" fill="url(#paw)"/><path d="M62 420q-3-14 2-22M85 424v-22M108 419q3-13-2-21" stroke="#4a1f96" stroke-width="5" stroke-linecap="round" fill="none"/>`;
 const spots=[[[122,226],[151,238],[181,224]],[[219,236],[246,225],[277,238]],[[124,312],[150,300],[182,313]],[[217,301],[248,314],[276,302]]];
 const foam=[[112,232,13],[142,216,10],[165,246,12],[196,221,11],[226,245,13],[252,219,11],[284,236,13],[116,306,12],[150,322,13],[183,302,10],[214,322,13],[246,303,11],[283,312,13]];
 const brushAt=[[150,232],[250,232],[150,308],[250,308]];
 export function cat(host){
- host.innerHTML=`<svg viewBox="0 -44 400 490" role="img" aria-label="Derpy cica">
+ host.innerHTML=`<svg viewBox="0 -44 400 490" role="img" aria-label="Derpy, a kék tigris">
 <defs><clipPath id="mouth"><rect x="97" y="207" width="206" height="128" rx="44"/></clipPath>
 <linearGradient id="enamel" x2="0" y2="1"><stop stop-color="#e9ddf5"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#fffbe9"/></linearGradient>
 <linearGradient id="earpink" x2="0" y2="1"><stop stop-color="#ffc4dd"/><stop offset="1" stop-color="#e0619f"/></linearGradient><linearGradient id="bell" x2=".6" y2="1"><stop stop-color="#fff6c4"/><stop offset=".45" stop-color="#ffc24a"/><stop offset="1" stop-color="#b86a17"/></linearGradient>
@@ -41,7 +44,7 @@ export function cat(host){
 <radialGradient id="tongue" cx=".5" cy=".2"><stop stop-color="#ffb0c8"/><stop offset="1" stop-color="#ee4c82"/></radialGradient>
 <radialGradient id="blush"><stop stop-color="#ff6fb4" stop-opacity=".85"/><stop offset="1" stop-color="#ff6fb4" stop-opacity="0"/></radialGradient>
 <radialGradient id="bubble" cx=".33" cy=".28"><stop stop-color="#fff"/><stop offset=".6" stop-color="#e6fbff"/><stop offset="1" stop-color="#9fdcf5"/></radialGradient>
-<radialGradient id="shade" cy=".2"><stop offset=".55" stop-color="#16043c" stop-opacity="0"/><stop offset="1" stop-color="#16043c" stop-opacity=".55"/></radialGradient>
+<radialGradient id="shade" cy=".2"><stop offset=".55" stop-color="#16043c" stop-opacity="0"/><stop offset="1" stop-color="#16043c" stop-opacity=".5"/></radialGradient>
 <linearGradient id="silk" x2="0" y2="1"><stop stop-color="#ff4f9e"/><stop offset="1" stop-color="#8d1a78"/></linearGradient>
 <linearGradient id="handle" x2="0" y2="1"><stop stop-color="#ffc1dd"/><stop offset=".35" stop-color="#ff4f9e"/><stop offset="1" stop-color="#a81a6b"/></linearGradient></defs>
 <ellipse cx="200" cy="432" rx="150" ry="13" fill="#0a0320" opacity=".5"/>
@@ -79,11 +82,12 @@ ${paw}<g transform="matrix(-1 0 0 1 400 0)">${paw}</g>
  let now=null;
  const spray=id=>{
   const f=furs.find(x=>x.id===id)??furs[0];if(now===f.id)return;now=f.id;
-  svg.querySelector('.fur').innerHTML=fur(f);
+  svg.querySelector('.fur').innerHTML=fur(f)+(f.tiger?stripes:'');
   const [light,dark]=f.coats.at(f.coats.length>2?-1:0),tone=(t,c=mix(light,dark,t))=>c;
   for(const [name,t] of [['--light',.25],['--mid',.65],['--dark',.95]])svg.style.setProperty(name,tone(t));
+  svg.style.setProperty('--mark',f.coats.length>1?mix(...f.coats[1],.6):'#0000');
  };
  let chewing;
  const chew=()=>{svg.classList.remove('chew');void svg.getBoundingClientRect();svg.classList.add('chew');clearTimeout(chewing);chewing=setTimeout(()=>svg.classList.remove('chew'),1300);};
- spray('violet');paint();return {paint,dress,spray,chew};
+ spray('tiger');paint();return {paint,dress,spray,chew};
 }

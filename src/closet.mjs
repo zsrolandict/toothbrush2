@@ -34,7 +34,8 @@ const hearts=(x,y)=>{const [u,v]=cell(x,y,62),a=u/15,b=-v/15;return (a*a+b*b-1)*
 const plain=()=>0;
 const cream=[[255,250,240],[208,176,226]];
 export const furs=Object.freeze([
- {id:'violet',title:'Derpy-lila',coats:[[[222,196,255],[98,58,186]],[[122,66,190],[44,14,100]]],pick:tabby},
+ {id:'tiger',title:'Kék tigris',coats:[[[214,240,255],[62,122,214]],[[52,72,168],[12,16,72]]],belly:[[255,255,255],[186,204,240]],pick:()=>0,tiger:true},
+ {id:'violet',title:'Lila cirmos',coats:[[[222,196,255],[98,58,186]],[[122,66,190],[44,14,100]]],pick:tabby},
  {id:'pink',title:'Szívecskés',coats:[[[255,196,224],[206,62,138]],[[255,72,146],[140,12,84]]],pick:hearts},
  {id:'white',title:'Hófehér',coats:[[[255,255,255],[182,178,220]]],pick:plain},
  {id:'ginger',title:'Vörös cirmos',coats:[[[255,214,150],[222,104,34]],[[214,92,26],[128,40,14]]],pick:tabby},
@@ -52,7 +53,7 @@ const rgb=c=>'rgb('+c.join()+')';
 export function can(id){
  const f=furs.find(x=>x.id===id),n=f.coats.length;
  const rows=n>2?f.coats.map(([a,b],i)=>`<rect x="26" y="${36+i*56/n}" width="48" height="${56/n+1}" fill="${rgb(a.map((v,k)=>Math.round((v+b[k])/2)))}"/>`).join(''):`<rect x="26" y="36" width="48" height="56" fill="${rgb(f.coats[0][0].map((v,k)=>Math.round((v*1.2+f.coats[0][1][k])/2.2)))}"/>`;
- let mark='';if(n===2)for(let y=36;y<92;y+=4)for(let x=26;x<74;x+=4)if(f.pick((x-26)*2.6+130,(y-36)*2.6+(f.pick===tabby?50:120))===1)mark+=`<rect x="${x}" y="${y}" width="4.3" height="4.3" fill="${rgb(f.coats[1][0].map((v,k)=>Math.round((v+f.coats[1][1][k])/2)))}"/>`;
+ let mark='';if(n===2)for(let y=36;y<92;y+=4)for(let x=26;x<74;x+=4)if(f.tiger?(x+y*.6+Math.sin(y/7)*5)%17<6:f.pick((x-26)*2.6+130,(y-36)*2.6+(f.pick===tabby?50:120))===1)mark+=`<rect x="${x}" y="${y}" width="4.3" height="4.3" fill="${rgb(f.coats[1][0].map((v,k)=>Math.round((v+f.coats[1][1][k])/2)))}"/>`;
  return `<svg viewBox="8 0 84 100" aria-hidden="true"><g transform="rotate(-10 50 50)">${rows}${mark}<path d="M34 38V90" stroke="#fff" stroke-width="5" opacity=".45"/>${box(26,36,48,56,2,'0')}${p('M28 36Q32 24 42 22H58Q68 24 72 36z','w',2)}${box(43,9,14,13,3,'g',1)}${spark(18,14,9)}${spark(30,6,5)}</g></svg>`;
 }
 export const wearPicture=id=>{const c=clothes.find(x=>x.id===id);return `<svg viewBox="${c.view}" aria-hidden="true">${c.art}</svg>`;};
@@ -64,5 +65,5 @@ export const foods=Object.freeze([
  ['apple','🍎','Alma'],['pizza','🍕','Pizza'],['donut','🍩','Fánk'],['icecream','🍦','Fagyi'],['fish','🍣','Szusi'],['cookie','🍪','Süti'],['berry','🍓','Eper'],['melon','🍉','Dinnye'],['burger','🍔','Hamburger'],['cake','🍰','Torta'],['cheese','🧀','Sajt'],['choco','🍫','Csoki']
 ].map(([id,icon,title])=>Object.freeze({id,icon,title})));
 // Ami alapból Derpyé, és amit fogmosással lehet megnyerni.
-export const starters=Object.freeze(['bow','violet','ej']);
+export const starters=Object.freeze(['bow','tiger','violet','ej']);
 export const belongings=Object.freeze([...clothes,...furs,...scenes].map(x=>x.id));

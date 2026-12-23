@@ -43,7 +43,8 @@ test('old logs keep their stickers, damaged logs are refused',()=>{
  const m=new Map(),store={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)},log=run(1,5);saveLog(store,log);assert.ok(m.has(LOG_KEY));assert.deepEqual(loadLog(store),log);
  assert.equal(badgeList.length,16);
  const worn=validateLog({version:2,total:6,days:{},items:{},badges:[],wear:'hat'});assert.deepEqual(worn.wear,{head:'hat'});assert.deepEqual(validateLog(worn),worn);assert.deepEqual(validateLog({version:2,total:1,days:{},items:{},badges:[],wear:'crown'}).wear,{});
- for(const bad of [{wear:{head:'crown'}},{wear:{head:'bow'}},{fur:'pink'},{scene:'x'},{food:{apple:-1}},{food:{x:1}},{owned:['bow']},{owned:['bow','bow','violet','ej']}])assert.throws(()=>validateLog({...emptyLog(),...bad}));
+ const purple={...emptyLog(),owned:['bow','violet','ej','hat'],fur:'violet',wear:{head:'hat'}},blue=validateLog(purple);assert.equal(blue.fur,'tiger');assert.deepEqual(blue.wear,{head:'hat'});assert.equal(validateLog({...blue,fur:'violet'}).fur,'violet');
+ for(const bad of [{wear:{head:'crown'}},{wear:{head:'bow'}},{fur:'pink'},{scene:'x'},{food:{apple:-1}},{food:{x:1}},{owned:['bow']},{owned:['bow','bow','tiger','violet','ej']}])assert.throws(()=>validateLog({...emptyLog(),...bad}));
 });
 test('a damaged save falls back to the previous one, and files round-trip',()=>{
  const m=new Map(),store={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)},a=run(1,2),b=run(3,3,a);

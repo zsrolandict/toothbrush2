@@ -1,10 +1,10 @@
-# Derpy cica fogat mos
+# Derpy fogat mos
 
 Magyar fogmosós játék, amelyet egy Bluetooth-os Sonicare For Kids (HX63xx) fogkefe irányít. Amíg megy a kefe, Derpy fogai tisztulnak. Két perc után ajándékdoboz jár, reggel és este egy-egy.
 
 - **Naptár és sorozat:** egy nap reggeli (14 óráig) és esti fogmosással teljes. Hét teljes nap után pajzs jár (legfeljebb kettő), egy pajzs egy kihagyott napot véd meg.
 - **Kincsek:** hat gyűjtemény, 48 rajzolt kincs négy ritkasággal, utána ugyanezek aranyban. Ismétlődő ajándék nincs.
-- **Derpy:** etetés (a falatok elfogynak, és bemaszatolják a fogát), 20 ruha fejre, szemre és nyakba, 13 bundaszínező spray, 9 háttér. Minden fogmosás egy új holmit és két falatot hoz.
+- **Derpy:** etetés (a falatok elfogynak, és bemaszatolják a fogát), 20 ruha fejre, szemre és nyakba, 14 bundaszínező spray, 9 háttér. Minden fogmosás egy új holmit és két falatot hoz.
 - **Érmek:** 16 darab.
 - **Mentés:** minden fogmosás után automatikus, egy előző példánnyal. A Mentés fülön fájlba letölthető és visszatölthető.
 - A napló a böngészőben marad, semmit nem küld el. A kefe sorozatszámát nem olvassa ki.
