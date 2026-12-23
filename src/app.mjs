@@ -1,5 +1,6 @@
 import {createBrushSession,connectBrush,brushRequest,zones} from './brush.mjs';
 import {slots,slotOf,brushDay,dayKey,claimed,claim,loadLog,saveLog,exportLog,importLog,streak,month,sets,treasures,badgeList,feed,dirty,MAX_SHIELDS} from './rewards.mjs';
+import {createCloud,keyPage} from './cloud.mjs';
 import {cat} from './cat.mjs';
 import {clothes,furs,scenes,sceneFile,foods,can,wearPicture} from './closet.mjs';
 import {treasure,picture,paints,tiers,hyphenate} from './treasures.mjs';
@@ -109,6 +110,7 @@ const tabs={
   }
  }],
  save:['💾','Mentés',box=>{
+  cloudBox(box);el('h2','📱 Mentés fájlba',box);
   el('p','Minden fogmosás után magától ment ezen a telefonon.',box);
   let last=null;try{last=localStorage.getItem('fogmosas.letoltve');}catch{}
   const grid=el('div','',box);grid.className='clothes';
@@ -140,13 +142,48 @@ function rewards(){
  const shelf=$('tab').querySelector('.shelf'),kept=shelf?.dataset.corner===corner?shelf.scrollLeft:0;
  $('tabs').replaceChildren();$('tab').replaceChildren();
  for(const [id,[icon,title]] of Object.entries(tabs)){
-  const b=el('button','',$('tabs'));el('span',icon,b);el('small',title,b);b.setAttribute('aria-pressed',String(id===current));b.onclick=()=>{if(id==='derpy')openCorner(corner);else{current=id;view=new Date();rewards();}};
+  const b=el('button','',$('tabs'));el('span',icon,b);el('small',title,b);b.dataset.id=id;b.setAttribute('aria-pressed',String(id===current));b.onclick=()=>{if(id==='derpy')openCorner(corner);else{current=id;view=new Date();rewards();}};
  }
- tabs[current][2]($('tab'));
+ tabs[current][2]($('tab'));warn();
  if(current==='derpy'){$('tab').querySelector('.shelf').scrollLeft=kept;const b=el('button','🪥 Irány fogat mosni!',$('tab'));b.className='back';b.onclick=()=>{current='calendar';home();scrollTo({top:0});};}
 }
+// Fogmosás után azonnal, játék közben fél percenként egyszer ment a GitHubra, ha be van kapcsolva.
+const cloud=createCloud({storage:localStorage,request:(...a)=>fetch(...a),getLog:()=>log,setLog:next=>{if(!store(next))return false;if(!document.body.className&&!play.session)home();return true;},
+ onChange(){if(log&&current==='save'&&!document.body.className)rewards();else if(log)warn();}});
+const cloudWords={waiting:'Mentés folyamatban…',offline:'Most nincs kapcsolat a GitHubbal. Amint lesz, magától folytatja.',token:'⚠️ A GitHub-kulcs lejárt vagy hibás. Kapcsold ki, és készíts újat!',access:'⚠️ A kulcs nem írhat ebbe a tárolóba. Kapcsold ki, és készíts újat!'};
+function warn(){const b=$('tabs').querySelector('[data-id=save] span');if(b)b.textContent=['token','access','conflict'].includes(cloud.state)?'⚠️':'💾';}
+function cloudBox(box){
+ el('h2','☁️ Automatikus mentés a GitHubra',box);
+ const info=el('p','',box),row=el('div','',box);row.className='clothes';info.setAttribute('role','status');
+ if(cloud.state==='off'){
+  info.textContent='Szülőknek: egyszer kell beállítani, utána minden fogmosás magától felkerül a saját, privát tárolódba.';
+  const owner=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]+'/':'',form=el('div','',box);form.className='cloud';
+  const field=(title,value,type)=>{const l=el('label',title,form),i=el('input','',l);i.type=type;i.value=value;i.autocomplete='off';i.spellcheck=false;i.autocapitalize='off';return i;};
+  const repo=field('Privát tároló',owner+'toothbrush','text');
+  const steps=el('ol','',form);
+  for(const t of ['Nyisd meg a lenti hivatkozást, és jelentkezz be.','A „Repository access” résznél válaszd: Only select repositories, és jelöld be a fenti tárolót.','Alul: Generate token, majd másold ki a kulcsot.','Illeszd be a kulcsot az alsó mezőbe, és koppints a Bekapcsolásra.'])el('li',t,steps);
+  const link=el('a','🔑 Kulcs készítése a GitHubon',form);link.target='_blank';link.rel='noopener noreferrer';link.href=keyPage(repo.value);repo.oninput=()=>{link.href=keyPage(repo.value);};
+  const token=field('GitHub-kulcs','','password');
+  const on=el('button','Bekapcsolás',form);on.className='confirm';
+  on.onclick=async()=>{
+   on.disabled=true;info.textContent='Ellenőrzöm a kulcsot…';
+   try{await cloud.connect(repo.value,token.value);}
+   catch(error){on.disabled=false;info.textContent={input:'A tároló neve vagy a kulcs hiányos. Másold be újra a teljes kulcsot!',public:'Ez a tároló nyilvános, ezért nem mentek bele. Válassz privátot!',token:'A GitHub nem fogadta el a kulcsot. Másold be újra!',offline:'Most nem érem el a GitHubot. Próbáld újra később!'}[error.kind]??'A kulcs nem éri el ezt a tárolót. A készítésénél jelöld be, és legyen „Contents: Read and write” joga!';}
+  };
+  return;
+ }
+ if(cloud.state==='conflict'){
+  info.textContent=`A GitHubon egy másik állás van${cloud.remoteTotal===null?', de nem olvasható':` (${cloud.remoteTotal} fogmosás)`}, ezen a telefonon ${log.total} fogmosás. Melyik maradjon?`;
+  if(cloud.remoteTotal!==null)el('button','☁️ A GitHubon lévő',row).onclick=()=>cloud.resolve(true);
+  el('button','📱 Ez a telefon',row).onclick=()=>cloud.resolve(false);
+ }else{
+  info.textContent=cloud.state==='ok'?`✅ Bekapcsolva · utoljára: ${new Date(cloud.at).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:cloudWords[cloud.state];
+  if(cloud.state!=='token'&&cloud.state!=='access')el('button','Mentés most',row).onclick=()=>cloud.sync();
+ }
+ const off=el('button','Kikapcsolás',row);off.onclick=()=>{if(off.dataset.sure)cloud.disconnect();else{off.dataset.sure='1';off.textContent='Biztosan kikapcsolod?';}};
+}
 function store(next){
- try{saveLog(localStorage,next);log=next;return true;}
+ try{saveLog(localStorage,next);const brushed=next.total!==log?.total;log=next;cloud.later(brushed?500:30000);return true;}
  catch{tell('A mentés nem sikerült. Ellenőrizd a telefon tárhelyét!');return false;}
 }
 function confetti(){
@@ -237,7 +274,8 @@ $('sound').onclick=()=>{
  if(sound.on){wake();if(document.body.className==='playing')music(true);}else hush();
 };
 // Ha a lap estig nyitva marad, visszatéréskor is a helyes napszak látszik.
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&log&&!document.body.className&&!play.session){look();rewards();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&log&&!document.body.className&&!play.session){look();rewards();}if(log&&(document.hidden?cloud.state==='ok':cloud.state==='offline'))cloud.sync();});
+addEventListener('online',()=>{if(cloud.state==='offline')cloud.sync();});
 try{if(localStorage.getItem('fogmosas.hang')==='0')$('sound').click();}catch{}
-try{log=loadLog(localStorage);home();}
+try{log=loadLog(localStorage);home();cloud.later(300);}
 catch{tell('A fogmosásnapló nem olvasható, ezért nem írtuk felül. Kérj segítséget egy felnőttől!');}

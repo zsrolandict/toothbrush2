@@ -58,6 +58,7 @@ body[data-tab=derpy] .panel{display:none}body[data-tab=derpy] #cat{width:min(80v
 .talk svg:not(.running){animation:talk .22s ease-in-out infinite alternate;transform-origin:50% 90%}@keyframes talk{to{transform:translateY(-3px) scale(1.012,.985)}}#cat{cursor:pointer}
 .chew{animation:chew .16s ease-in-out 8 alternate;transform-origin:50% 90%}@keyframes chew{to{transform:scale(1.04,.93)}}
 .puff{position:absolute;inset:-4%;border-radius:50%;background:radial-gradient(closest-side,#fff,#ffffffb0 55%,#fff0);animation:puff .9s ease-out both}@keyframes puff{0%{opacity:0;transform:scale(.4)}25%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+.cloud{display:grid;gap:10px;margin:12px auto 0;max-width:460px}.cloud label{display:grid;gap:4px;font-weight:700}.cloud input{min-height:48px;width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:15px;background:#0c0628;color:#fff;font:inherit}.cloud ol{margin:0;padding-left:24px}.cloud li{margin:4px 0}.cloud a{display:block;padding:13px;border:1px solid var(--line);border-radius:19px;background:#34206f;color:#fff;font-weight:750;text-align:center;text-decoration:none}
 .playing .prizes,.playing #today{display:none}
 .spot,.foam,.stars,.brush,.closed{transition:opacity .5s}.spot.gone,.foam,.stars,.brush,.closed{opacity:0}.foam.on{opacity:.96}
 .brush{transition:opacity .3s,transform .6s}.running .brush{opacity:1}.running .scrub{animation:scrub .3s ease-in-out infinite alternate}

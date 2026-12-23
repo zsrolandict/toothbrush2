@@ -8,7 +8,8 @@ Magyar fogmosós játék, amelyet egy Bluetooth-os Sonicare For Kids (HX63xx) fo
 - **Érmek:** 16 darab.
 - **Hang:** saját szerzemény, reggel pörgős, este altatós; Derpy a telefon magyar beszédhangján szól.
 - **Mentés:** minden fogmosás után automatikus, egy előző példánnyal. A Mentés fülön fájlba letölthető és visszatölthető.
-- A napló a böngészőben marad, semmit nem küld el. A kefe sorozatszámát nem olvassa ki.
+- **Automatikus mentés (nem kötelező):** a Mentés fülön bekapcsolható. A játék a szülő saját, privát GitHub-tárolójába menti a `mentes/derpy.json` fájlt; ehhez csak arra az egy tárolóra szóló, „Contents: Read and write” jogú kulcs kell. A kulcs a telefonon marad. Nyilvános tárolóba nem ment.
+- Enélkül a napló a böngészőben marad, semmit nem küld el. A kefe sorozatszámát nem olvassa ki.
 - Teszt: `npm test`. Külső függőség és hangfájl nincs, a rajz saját.
 
 Nem hivatalos projekt, nincs kapcsolatban a Philipsszel. A Bluetooth-azonosítók forrása: [mtheli/philips_sonicare_ble](https://github.com/mtheli/philips_sonicare_ble) (MIT).
