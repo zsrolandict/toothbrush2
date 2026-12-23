@@ -1,46 +1,8 @@
 // A fogkefe csak időt és állapotot küld, nyomást és helyet nem.
 // A Bluetooth-azonosítók forrása: github.com/mtheli/philips_sonicare_ble (MIT). Kódot nem vettünk át.
-export const LOG_KEY='fogmosas.naplo.v1',GOAL=120,KEPT_DAYS=60;
-export const slots=Object.freeze(['reggel','este']);
-export const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-export const slotOf=(d=new Date())=>d.getHours()<14?'reggel':'este';
+export const GOAL=120;
 export const zones=Object.freeze(['Fent, az egyik oldalon!','Fent, a másik oldalon!','Lent, az egyik oldalon!','Lent, a másik oldalon!']);
 export const zoneAt=(seconds,goal=GOAL)=>Math.min(3,Math.floor(Math.max(0,seconds)/goal*4));
-export const stickers=Object.freeze(['🦄','🌈','🐙','🚀','🦖','🍓','🐳','🎈','🦋','🍩','🐝','🎸','🦊','⛄','🍉','🐢','🎨','🦜','🍦','🪁','🐬','🏰','🌻','👑']);
-export const clothes=Object.freeze([
- {id:'bow',title:'Csokornyakkendő',need:2},{id:'hat',title:'Partisapka',need:5},{id:'glasses',title:'Napszemüveg',need:9},
- {id:'phones',title:'Fejhallgató',need:14},{id:'crown',title:'Korona',need:20}
-].map(Object.freeze));
-export const album=total=>stickers.slice(0,Math.min(total,stickers.length));
-export const wardrobe=total=>clothes.filter(item=>total>=item.need);
-
-export const emptyLog=()=>({version:1,total:0,days:{},wear:null});
-export function validateLog(log){
- if(!log||log.version!==1||!Number.isSafeInteger(log.total)||log.total<0||!log.days||typeof log.days!=='object'||Array.isArray(log.days))throw new Error('Invalid log');
- const days={};
- for(const [day,done] of Object.entries(log.days)){
-  if(!/^\d{4}-\d\d-\d\d$/.test(day)||!Array.isArray(done)||new Set(done).size!==done.length||done.some(s=>!slots.includes(s)))throw new Error('Invalid log');
-  days[day]=[...done];
- }
- const wear=wardrobe(log.total).some(item=>item.id===log.wear)?log.wear:null;
- return {version:1,total:log.total,days,wear};
-}
-export function loadLog(storage){const raw=storage.getItem(LOG_KEY);return raw===null?emptyLog():validateLog(JSON.parse(raw));}
-export const saveLog=(storage,log)=>storage.setItem(LOG_KEY,JSON.stringify(validateLog(log)));
-export const claimed=(log,date=new Date())=>Boolean(log.days[dayKey(date)]?.includes(slotOf(date)));
-// Reggel és este egy-egy matrica jár. Az ismételt mosás nem hiba, csak nem ad újat.
-export function claim(log,date=new Date()){
- if(claimed(log,date))return {log,fresh:false};
- const day=dayKey(date),days={...log.days,[day]:[...(log.days[day]??[]),slotOf(date)]};
- for(const old of Object.keys(days).sort().slice(0,-KEPT_DAYS))delete days[old];
- return {log:{...log,total:log.total+1,days},fresh:true};
-}
-export function lastWeek(log,date=new Date()){
- return Array.from({length:7},(_,i)=>{
-  const d=new Date(date.getFullYear(),date.getMonth(),date.getDate()-6+i);
-  return {label:['V','H','K','Sze','Cs','P','Szo'][d.getDay()],count:log.days[dayKey(d)]?.length??0};
- });
-}
 
 // Az előző mosás ideje a kefében marad. Csak azt számoljuk, amit járó motorral, a cél előtt is láttunk.
 // Ha szünet után a kefe nulláról indul, a már megmosott idő megmarad.

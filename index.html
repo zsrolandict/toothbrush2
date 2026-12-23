@@ -2,10 +2,10 @@
 <html lang="hu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#0f8ea3">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#140a33">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css"><title>Pamacs fogat mos</title></head>
-<body><header><h1>Pamacs fogat mos</h1><button id="sound" aria-label="Hang" aria-pressed="true">🔊</button></header>
-<main><section class="play"><div id="monster"></div><div class="panel"><strong id="time">0:00</strong><p id="line" role="status"></p><div id="actions"></div><p id="battery" hidden></p></div></section>
-<section class="prizes"><h2>Ezen a héten</h2><div id="week"></div><h2>Matricáim <small id="count"></small></h2><div id="album"></div><h2>Pamacs ruhatára</h2><div id="clothes"></div></section></main>
+<body><header><h1>Pamacs fogat mos</h1><div id="flame" role="img"></div><button id="sound" aria-label="Hang" aria-pressed="true">🔊</button></header>
+<main><section class="play"><div id="monster"></div><div class="panel"><div id="today"></div><strong id="time">0:00</strong><div id="gift" hidden></div><p id="line" role="status"></p><div id="actions"></div><p id="battery" hidden></p></div></section>
+<section class="prizes"><nav id="tabs" aria-label="Jutalmak"></nav><div id="tab"></div></section></main>
 <script type="module" src="src/app.mjs"></script></body></html>

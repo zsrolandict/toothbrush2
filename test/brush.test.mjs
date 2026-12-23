@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createBrushSession,connectBrush,zoneAt,claim,claimed,emptyLog,validateLog,loadLog,saveLog,lastWeek,album,wardrobe,stickers,KEPT_DAYS} from '../src/brush.mjs';
+import {createBrushSession,connectBrush,zoneAt} from '../src/brush.mjs';
 
 test('a full brushing completes at the goal, or one second short when the handle stops itself',()=>{
  const s=createBrushSession();s.update({state:2});s.update({seconds:13});s.update({goal:120});
@@ -25,24 +25,6 @@ test('zones split the goal into quarters and bad goals are ignored',()=>{
  assert.deepEqual([0,29,30,60,90,500].map(n=>zoneAt(n)),[0,0,1,2,3,3]);
  const s=createBrushSession();s.update({goal:0});assert.equal(s.view.goal,120);
 });
-test('one sticker each morning and evening, with a bounded validated log',()=>{
- const morning=new Date(2026,11,23,7),evening=new Date(2026,11,23,20);
- let r=claim(emptyLog(),morning);assert.equal(r.fresh,true);
- assert.equal(claim(r.log,morning).fresh,false);assert.equal(claimed(r.log,evening),false);
- r=claim(r.log,evening);assert.equal(r.log.total,2);
- assert.deepEqual(lastWeek(r.log,evening).map(d=>d.count),[0,0,0,0,0,0,2]);
- let log=emptyLog();for(let i=0;i<KEPT_DAYS+5;i++)log=claim(log,new Date(2026,0,1+i,7)).log;
- assert.equal(Object.keys(log.days).length,KEPT_DAYS);assert.equal(log.total,KEPT_DAYS+5);
- for(const bad of [null,{version:2},{version:1,total:-1,days:{}},{version:1,total:1,days:{'2026-12-23':['dél']}}])assert.throws(()=>validateLog(bad));
- const m=new Map(),store={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};
- saveLog(store,{...log,wear:'hat'});assert.equal(loadLog(store).wear,'hat');
-});
-test('stickers and clothes open with the total, and locked clothes cannot be worn',()=>{
- assert.equal(album(0).length,0);assert.equal(album(999).length,stickers.length);
- assert.deepEqual(wardrobe(5).map(i=>i.id),['bow','hat']);
- assert.equal(validateLog({...emptyLog(),total:1,wear:'crown'}).wear,null);
-});
-
 function fakeBrush({failures=0,battery=true}={}){
  const device=new EventTarget(),chars={};let left=failures;
  const values={'4010':[1],'4090':[0,0],'4091':[120,0],...(battery?{battery_level:[7]}:{})};
