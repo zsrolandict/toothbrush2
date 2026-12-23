@@ -1,12 +1,15 @@
 import {createBrushSession,connectBrush,brushRequest,zones} from './brush.mjs';
-import {slots,slotOf,dayKey,claimed,claim,loadLog,saveLog,exportLog,importLog,streak,month,sets,treasures,badgeList,clothes,wardrobe,MAX_SHIELDS} from './rewards.mjs';
-import {monster} from './monster.mjs';
-import {sound,wake,music,chime,say,hush} from './sound.mjs';
+import {slots,slotOf,dayKey,claimed,claim,loadLog,saveLog,exportLog,importLog,streak,month,sets,treasures,badgeList,feed,dirty,MAX_SHIELDS} from './rewards.mjs';
+import {cat} from './cat.mjs';
+import {clothes,furs,scenes,foods,can,wearPicture} from './closet.mjs';
+import {treasure,picture,paints,tiers,hyphenate} from './treasures.mjs';
+import {sound,wake,music,chime,say,meow,crunch,hush} from './sound.mjs';
 
 const $=id=>document.getElementById(id),bluetooth=navigator.bluetooth;
 const clock=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 let log=null,remembered=null,stop=()=>{};
-const pamacs=monster($('monster'));
+document.body.insertAdjacentHTML('beforeend',paints);
+const derpy=cat($('cat'));
 
 function el(tag,text,parent){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;}
 function button(text,action,main=false){const b=el('button',text,$('actions'));b.onclick=action;if(main)b.className='main';return b;}
@@ -15,7 +18,46 @@ function battery(value){$('battery').hidden=!(value<=15);$('battery').textConten
 
 const months=['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
 let view=new Date(),current='calendar';
+const look=()=>{derpy.dress(log.wear);derpy.spray(log.fur);derpy.paint({dirty:dirty(log)});$('scene').style.backgroundImage=`url("${scenes.find(s=>s.id===log.scene).file}")`;};
+function change(next){if(store(next)){look();rewards();}}
+let corner='food';
+const corners={
+ food:['🍎','Etetés'],clothes:['👒','Ruhák',clothes,wearPicture],furs:['🎨','Spray',furs,can],scenes:['🖼️','Háttér',scenes]
+};
+function openCorner(id){current='derpy';corner=id;rewards();scrollTo({top:0,behavior:'smooth'});}
+function fly(from,icon){
+ const a=from.getBoundingClientRect(),b=$('cat').getBoundingClientRect(),n=el('div',icon,document.body);n.className='snack';
+ n.style.left=a.left+a.width/2+'px';n.style.top=a.top+a.height/2+'px';
+ n.style.setProperty('--x',b.left+b.width/2-a.left-a.width/2+'px');n.style.setProperty('--y',b.top+b.height*.62-a.top-a.height/2+'px');
+ setTimeout(()=>{n.remove();derpy.chew();derpy.paint({dirty:dirty(log)});},650);
+}
 const tabs={
+ derpy:['😺','Derpy',box=>{
+  const nav=el('div','',box);nav.className='corners';
+  for(const [id,[icon,title]] of Object.entries(corners)){const b=el('button','',nav);el('span',icon,b);el('small',title,b);b.setAttribute('aria-pressed',String(corner===id));b.onclick=()=>{corner=id;rewards();};}
+  const [,,list,art]=corners[corner],info=el('p','',box),grid=el('div','',box);grid.className='shelf';grid.dataset.corner=corner;info.setAttribute('role','status');
+  const card=(title,open,on,action)=>{const b=el('button','',grid);b.disabled=!open;b.className=open?'':'locked';if(on!==null)b.setAttribute('aria-pressed',String(on));const pic=el('span','',b);el('strong',hyphenate(title),b);b.onclick=()=>action(b);return pic;};
+  if(corner==='food'){
+   const say1=log.snacked?'Nyam-nyam! Derpy fogai maszatosak lettek. Mossuk meg!':'Koppints egy falatra, és Derpy megeszi!';info.textContent=say1;
+   for(const f of [...foods].sort((a,b)=>(log.food[b.id]>0)-(log.food[a.id]>0))){
+    const n=log.food[f.id]??0,pic=card(f.title,n>0,null,b=>{wake();const from=b.querySelector('span');const next=feed(log,f.id);if(!store(next))return;fly(from,f.icon);crunch();rewards();});
+    pic.textContent=f.icon;el('i',n,pic.parentNode);
+   }
+   return;
+  }
+  info.textContent=`${list.filter(x=>log.owned.includes(x.id)).length} / ${list.length}`+(list.every(x=>log.owned.includes(x.id))?' · mind megvan! 🎉':' · a többit fogmosással nyered');
+  if(corner==='clothes'){const pic=card('Mindent le',Object.keys(log.wear).length>0,null,()=>change({...log,wear:{}}));pic.textContent='🧺';}
+  for(const x of [...list].sort((a,b)=>log.owned.includes(b.id)-log.owned.includes(a.id))){
+   const on=corner==='clothes'?log.wear[x.slot]===x.id:corner==='furs'?log.fur===x.id:log.scene===x.id;
+   const pic=card(x.title,log.owned.includes(x.id),on,()=>{
+    wake();chime();
+    if(corner==='clothes'){const wear={...log.wear};if(on)delete wear[x.slot];else wear[x.slot]=x.id;change({...log,wear});}
+    else if(corner==='furs'){puff();change({...log,fur:x.id});}
+    else change({...log,scene:x.id});
+   });
+   if(art)pic.innerHTML=art(x.id);else pic.style.backgroundImage=`url("${x.file}")`;
+  }
+ }],
  calendar:['📅','Naptár',box=>{
   const y=view.getFullYear(),m=view.getMonth(),now=new Date(),s=streak(log),bar=el('div','',box);bar.className='month';
   const go=n=>()=>{view=new Date(y,m+n,1);rewards();};
@@ -40,7 +82,10 @@ const tabs={
    const have=set.items.filter(i=>log.items[i]).length;
    el('h2',set.title+(have===set.items.length?' ✅':` · ${have} / ${set.items.length}`),box);
    const row=el('div','',box);row.className='album';
-   for(const item of set.items){const n=log.items[item],cell=el('span',n?item:'?',row);cell.className=n===2?'gold':n?'':'locked';}
+   for(const id of set.items){
+    const n=log.items[id],t=treasure(id),card=el('article','',row);card.className=t.tier+(n===2?' gold':n?'':' locked');
+    card.innerHTML=picture(id);el('strong',hyphenate(t.title),card);el('small',n===2?'✨ Arany':n?tiers[t.tier]:'Még rejtőzik',card);
+   }
   }
  }],
  badges:['🏅','Érmek',box=>{
@@ -50,14 +95,6 @@ const tabs={
    el('b',b.icon,card);el('strong',b.title,card);el('small',have?'Megvan!':Math.min(b.goal,b.value(log,s))+' / '+b.goal,card);
   }
  }],
- clothes:['🎩','Ruhatár',box=>{
-  const open=wardrobe(log.total),grid=el('div','',box);grid.className='clothes';
-  for(const item of clothes){
-   const have=open.includes(item),b=el('button',have?item.title:`🔒 ${item.title} · ${item.need}. fogmosás`,grid);
-   b.disabled=!have;b.setAttribute('aria-pressed',String(log.wear===item.id));
-   b.onclick=()=>{if(store({...log,wear:log.wear===item.id?null:item.id})){pamacs.dress(log.wear);rewards();}};
-  }
- }],
  save:['💾','Mentés',box=>{
   el('p','Minden fogmosás után magától ment ezen a telefonon.',box);
   let last=null;try{last=localStorage.getItem('fogmosas.letoltve');}catch{}
@@ -65,14 +102,14 @@ const tabs={
   const down=el('button','⬇️ Mentés letöltése',grid);
   down.onclick=()=>{
    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([exportLog(log)],{type:'application/json'}));
-   a.href=url;a.download='pamacs-mentes-'+dayKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+   a.href=url;a.download='derpy-mentes-'+dayKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
    try{localStorage.setItem('fogmosas.letoltve',dayKey());}catch{}rewards();
   };
   const label=el('label','⬆️ Visszatöltés fájlból',grid),input=el('input','',label);input.type='file';input.accept='.json,application/json';
   const info=el('p',last?'Utoljára letöltve: '+last:'Még nem töltöttél le mentést.',box);info.setAttribute('role','status');
   input.onchange=async()=>{
    box.querySelector('.confirm')?.remove();
-   let incoming;try{incoming=importLog(await input.files[0].text());}catch{info.textContent='Ez a fájl nem Pamacs mentése, vagy megsérült. A mostani állás megmaradt.';return;}
+   let incoming;try{incoming=importLog(await input.files[0].text());}catch{info.textContent='Ez a fájl nem Derpy mentése, vagy megsérült. A mostani állás megmaradt.';return;}
    info.textContent=`A fájlban ${incoming.total} fogmosás van, a telefonon most ${log.total}.`;
    const b=el('button','Igen, a fájlt töltsd vissza',box);b.className='confirm';
    b.onclick=()=>{if(store(incoming))home();};
@@ -80,16 +117,20 @@ const tabs={
   el('p','A böngésző adatainak törlésével vagy új telefonnál a helyi mentés elvész. Havonta egyszer töltsd le!',box).className='hint';
  }]
 };
+function puff(){const n=el('div','',$('cat'));n.className='puff';setTimeout(()=>n.remove(),900);}
 function rewards(){
+ document.body.dataset.tab=current;
  const s=streak(log),done=log.days[dayKey()]??[];
  $('flame').textContent='🔥 '+s.days;$('flame').setAttribute('aria-label',s.days+' napos sorozat');
  $('today').replaceChildren();
  for(const slot of slots){const n=el('span',(slot==='reggel'?'☀️ Reggel':'🌙 Este')+(done.includes(slot)?' ✅':''),$('today'));n.className=done.includes(slot)?'ok':'';}
+ const shelf=$('tab').querySelector('.shelf'),kept=shelf?.dataset.corner===corner?shelf.scrollLeft:0;
  $('tabs').replaceChildren();$('tab').replaceChildren();
  for(const [id,[icon,title]] of Object.entries(tabs)){
-  const b=el('button','',$('tabs'));el('span',icon,b);el('small',title,b);b.setAttribute('aria-pressed',String(id===current));b.onclick=()=>{current=id;view=new Date();rewards();};
+  const b=el('button','',$('tabs'));el('span',icon,b);el('small',title,b);b.setAttribute('aria-pressed',String(id===current));b.onclick=()=>{if(id==='derpy')openCorner(corner);else{current=id;view=new Date();rewards();}};
  }
  tabs[current][2]($('tab'));
+ if(current==='derpy'){$('tab').querySelector('.shelf').scrollLeft=kept;const b=el('button','🪥 Irány fogat mosni!',$('tab'));b.className='back';b.onclick=()=>{current='calendar';home();scrollTo({top:0});};}
 }
 function store(next){
  try{saveLog(localStorage,next);log=next;return true;}
@@ -104,30 +145,34 @@ function choices(){
  $('actions').replaceChildren();
  if(bluetooth)button(remembered?'🪥 Újracsatlakozás':'🪥 Fogkefe keresése',()=>{wake();play(true);},true);
  button('⏱ Fogmosó óra',()=>{wake();play(false);},!bluetooth);
+ button('😺 Etetés, öltöztetés',()=>{wake();openCorner(corner);});
 }
 function home(){
  stop();stop=()=>{};hush();document.body.className='';battery(100);$('gift').hidden=true;view=new Date();
- $('monster').style.setProperty('--share','0%');pamacs.paint();pamacs.dress(log.wear);$('time').textContent='0:00';
- tell(claimed(log)?'A mostani ajándékod megvan, de Pamacs bármikor szívesen mosakszik!':'Pamacs mindenféle finomságot evett. Mossatok fogat együtt!');
+ $('cat').style.setProperty('--share','0%');look();$('time').textContent='0:00';
+ tell(claimed(log)?log.snacked?'Derpy megint evett! Mossuk meg a fogát?':'Ragyognak Derpy fogai! Játssz vele, vagy mossatok újra!':'Derpy mindenféle finomságot evett. Mossatok fogat együtt!');
  choices();rewards();
 }
 function finish(){
  const prize=claim(log);
- if(prize.fresh&&!store(prize.log)){choices();return;}
- document.body.className='done';hush();pamacs.paint({share:1,done:true});chime(true);$('monster').style.setProperty('--share','100%');confetti();$('actions').replaceChildren();
+ if(!store(prize.log)){choices();return;}
+ document.body.className='done';hush();derpy.paint({share:1,done:true});chime(true);$('cat').style.setProperty('--share','100%');confetti();$('actions').replaceChildren();
  if(!prize.fresh){tell(`Ragyog a mosolyod! ${slotOf()==='reggel'?'Este':'Holnap reggel'} új ajándék vár.`);say('Ragyog a mosolyod!');button('✨ Kész',home,true);rewards();return;}
  // A jutalom már el van mentve, a doboz csak a meglepetés.
  tell('Ragyog a mosolyod! Ajándékod érkezett!',true);
  $('gift').hidden=false;$('gift').className='';$('gift').textContent='🎁';
  button('🎁 Kinyitom!',()=>{
-  wake();chime(true);$('actions').replaceChildren();
-  $('gift').textContent=prize.item??'🎉';$('gift').className='open'+(prize.gold?' gold':'');
-  const lines=[prize.item?(prize.gold?'Aranykincset találtál!':'Új kincset találtál!'):'Az egész gyűjtemény arany!'];
+  wake();chime(true);meow();$('actions').replaceChildren();
+  if(prize.item)$('gift').innerHTML=picture(prize.item);else $('gift').textContent='🎉';$('gift').className='open'+(prize.gold?' gold':'');
+  const lines=[prize.item?`${prize.gold?'Aranykincs':'Új kincs'}: ${treasure(prize.item).title}! (${tiers[treasure(prize.item).tier]})`:'Az egész gyűjtemény arany!'];
   if(prize.fullDay)lines.push(`Teljes nap! 🔥 ${prize.streak.days} napos sorozat.`);
   for(const b of prize.badges)lines.push(`Új érem: ${b.icon} ${b.title}!`);
-  if(prize.clothing)lines.push(`Pamacs új ruhája: ${prize.clothing.title}!`);
+  const kind=Object.entries(corners).find(([,[,,list]])=>list?.some(x=>x.id===prize.extra)),thing=kind?.[1][2].find(x=>x.id===prize.extra);
+  if(thing)lines.push(`${{clothes:'Új ruha',furs:'Új spray',scenes:'Új háttér'}[kind[0]]} Derpynek: ${thing.title}!`);
+  lines.push('Két falat: '+prize.snacks.map(f=>f.icon+' '+f.title).join(', ')+'.');
   tell(lines.join('\n'));say(lines.join(' ').replace(/\p{Extended_Pictographic}/gu,''));
-  button('✨ Kész',()=>{current=prize.badges.length?'badges':prize.fullDay?'calendar':'treasures';home();},true);rewards();
+  button('✨ Kész',()=>{current=prize.badges.length?'badges':prize.fullDay?'calendar':'treasures';home();},true);
+  button(thing?'😺 Kipróbálom!':'😺 Megetetem!',()=>{const to=kind?.[0]??'food';home();openCorner(to);});rewards();
  },true);
 }
 async function play(useBrush){
@@ -138,10 +183,10 @@ async function play(useBrush){
  stop=()=>{if(closed)return;closed=true;clearInterval(timer);link?.close();lock?.release().catch(()=>{});};
  const mine=stop;
  const show=()=>{
-  const v=session.view;pamacs.paint(v);$('monster').style.setProperty('--share',v.share*100+'%');$('time').textContent=clock(v.seconds);
+  const v=session.view;derpy.paint({...v,dirty:dirty(log)});$('cat').style.setProperty('--share',v.share*100+'%');$('time').textContent=clock(v.seconds);
   if(v.done){$('time').textContent=clock(v.goal);mine();play.session=null;finish();return;}
   if(v.running&&(!was||v.zone!==zone)){if(zone>=0&&v.zone>zone)chime();zone=v.zone;tell(zones[zone],true);}
-  else if(was&&!v.running)tell('Pamacs megvár. Folytassuk, ha készen állsz!',true);
+  else if(was&&!v.running)tell('Derpy megvár. Folytassuk, ha készen állsz!',true);
   if(was!==v.running){music(v.running);document.body.className=v.running?'playing':'';}
   was=v.running;
  };
@@ -164,7 +209,7 @@ async function play(useBrush){
   }
   if(closed)return;
  }
- tell('Pamacs keresi a fogkefét…');
+ tell('Derpy keresi a fogkefét…');
  link=connectBrush(remembered,{
   onData(patch){if(closed)return;if(patch.battery!==undefined){battery(patch.battery);return;}session.update(patch);show();},
   onLost(){if(closed)return;session.pause();show();mine();tell('Elszaladt a fogkefe jele. Nyomd meg a gombját, és hívjuk vissza!',true);choices();}

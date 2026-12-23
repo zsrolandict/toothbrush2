@@ -1,29 +1,23 @@
 // Naptár, sorozat, gyűjtemény és jelvények. Minden a böngészőben marad.
-export const LOG_KEY='fogmosas.naplo.v1',KEPT_DAYS=800,MAX_SHIELDS=2;
+import {treasureSets} from './treasures.mjs';
+import {belongings,starters,clothes,furs,scenes,foods,slotsOfBody} from './closet.mjs';
+export const LOG_KEY='fogmosas.naplo.v1',KEPT_DAYS=800,MAX_SHIELDS=2,MAX_FOOD=99;
 export const slots=Object.freeze(['reggel','este']);
 export const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 export const slotOf=(d=new Date())=>d.getHours()<14?'reggel':'este';
 const nextDay=key=>{const [y,m,d]=key.split('-').map(Number);return dayKey(new Date(y,m-1,d+1));};
 
-export const sets=Object.freeze([
- {title:'Állatok',items:['🦊','🐝','🦋','🐢','🦜','🐼','🦔','🐿️']},
- {title:'Óceán',items:['🐙','🐳','🐬','🐠','🦀','🐚','🦭','🪸']},
- {title:'Finomságok',items:['🍓','🍩','🍉','🍦','🍒','🥐','🍍','🧁']},
- {title:'Világűr',items:['🚀','🪐','👽','🛸','🌟','🌙','☄️','🛰️']},
- {title:'Varázslat',items:['🦄','🌈','🏰','👑','🧚','🐉','🔮','🪄']},
- {title:'Kalandok',items:['🦖','🎈','🎸','⛄','🎨','🪁','🌻','🎡']}
-]);
+export const sets=treasureSets;
 export const treasures=Object.freeze(sets.flatMap(set=>set.items));
+// Az első változatok matricáiból és jeleiből sorban ugyanannyi új kincs lesz.
+const oldItems=['🦊','🐝','🦋','🐢','🦜','🐼','🦔','🐿️','🐙','🐳','🐬','🐠','🦀','🐚','🦭','🪸','🍓','🍩','🍉','🍦','🍒','🥐','🍍','🧁','🚀','🪐','👽','🛸','🌟','🌙','☄️','🛰️','🦄','🌈','🏰','👑','🧚','🐉','🔮','🪄','🦖','🎈','🎸','⛄','🎨','🪁','🌻','🎡'];
 const oldOrder=['🦄','🌈','🐙','🚀','🦖','🍓','🐳','🎈','🦋','🍩','🐝','🎸','🦊','⛄','🍉','🐢','🎨','🦜','🍦','🪁','🐬','🏰','🌻','👑'];
-export const clothes=Object.freeze([
- {id:'bow',title:'Csokornyakkendő',need:2},{id:'hat',title:'Partisapka',need:6},{id:'glasses',title:'Napszemüveg',need:14},
- {id:'phones',title:'Fejhallgató',need:28},{id:'crown',title:'Korona',need:42},{id:'flowers',title:'Virágkoszorú',need:60},{id:'wizard',title:'Varázssüveg',need:90}
-].map(Object.freeze));
-export const wardrobe=total=>clothes.filter(item=>total>=item.need);
-
-export const emptyLog=()=>({version:2,total:0,days:{},wear:null,items:{},badges:[]});
+// Az első két változat ruhái ennyi fogmosásnál nyíltak meg; a régi mentésből ezek megmaradnak.
+const oldClothes=[['bow',2],['hat',6],['glasses',14],['phones',28],['crown',42],['flowers',60],['wizard',90]];
+export const extras=Object.freeze(belongings.filter(id=>!starters.includes(id)));
+export const emptyLog=()=>({version:3,total:0,days:{},items:{},badges:[],owned:[...starters],wear:{},fur:'violet',scene:'ej',food:{apple:2,donut:1},snacked:false});
 export function validateLog(raw){
- if(!raw||![1,2].includes(raw.version)||!Number.isSafeInteger(raw.total)||raw.total<0||!raw.days||typeof raw.days!=='object'||Array.isArray(raw.days))throw new Error('Invalid log');
+ if(!raw||![1,2,3].includes(raw.version)||!Number.isSafeInteger(raw.total)||raw.total<0||!raw.days||typeof raw.days!=='object'||Array.isArray(raw.days))throw new Error('Invalid log');
  const days={};
  for(const [day,done] of Object.entries(raw.days)){
   if(!/^\d{4}-\d\d-\d\d$/.test(day)||!Array.isArray(done)||new Set(done).size!==done.length||done.some(s=>!slots.includes(s)))throw new Error('Invalid log');
@@ -33,11 +27,20 @@ export function validateLog(raw){
  const source=raw.version===1?Object.fromEntries(oldOrder.slice(0,raw.total).map(i=>[i,1])):raw.items;
  if(!source||typeof source!=='object'||Array.isArray(source))throw new Error('Invalid log');
  const items={};
- for(const [item,count] of Object.entries(source)){if(!treasures.includes(item)||![1,2].includes(count))throw new Error('Invalid log');items[item]=count;}
+ for(const [name,count] of Object.entries(source)){const item=treasures[oldItems.indexOf(name)]??name;if(!treasures.includes(item)||![1,2].includes(count))throw new Error('Invalid log');items[item]=count;}
  const badges=raw.version===1?[]:raw.badges;
  if(!Array.isArray(badges)||badges.some(id=>!badgeList.some(b=>b.id===id)))throw new Error('Invalid log');
- const wear=wardrobe(raw.total).some(item=>item.id===raw.wear)?raw.wear:null;
- return {version:2,total:raw.total,days,wear,items,badges:[...new Set(badges)]};
+ const base={version:3,total:raw.total,days,items,badges:[...new Set(badges)]};
+ if(raw.version<3){
+  const owned=[...new Set([...starters,...oldClothes.filter(([,need])=>raw.total>=need).map(([id])=>id)])],worn=clothes.find(c=>c.id===raw.wear&&owned.includes(c.id));
+  return {...emptyLog(),...base,owned,wear:worn?{[worn.slot]:worn.id}:{}};
+ }
+ const {owned,wear,fur,scene,food}=raw,mine=(list,id)=>owned.includes(id)&&list.some(x=>x.id===id);
+ if(!Array.isArray(owned)||new Set(owned).size!==owned.length||owned.some(id=>!belongings.includes(id))||starters.some(id=>!owned.includes(id)))throw new Error('Invalid log');
+ if(!wear||typeof wear!=='object'||Array.isArray(wear)||Object.entries(wear).some(([slot,id])=>!slotsOfBody.includes(slot)||!mine(clothes.filter(c=>c.slot===slot),id)))throw new Error('Invalid log');
+ if(!mine(furs,fur)||!mine(scenes,scene)||typeof raw.snacked!=='boolean')throw new Error('Invalid log');
+ if(!food||typeof food!=='object'||Array.isArray(food)||Object.entries(food).some(([id,n])=>!foods.some(x=>x.id===id)||!Number.isSafeInteger(n)||n<0||n>MAX_FOOD))throw new Error('Invalid log');
+ return {...base,owned:[...owned],wear:{...wear},fur,scene,food:{...food},snacked:raw.snacked};
 }
 // Két példány van: ha a fő mentés sérült, az előző állapot töltődik be. Üres állás sosem indul hiba miatt.
 export const BACKUP_KEY=LOG_KEY+'.elozo';
@@ -87,24 +90,34 @@ export const badgeList=Object.freeze([
  {id:'t100',icon:'🥇',title:'100 fogmosás',goal:100,value:l=>l.total},
  {id:'set',icon:'🧩',title:'Első teljes gyűjtemény',goal:1,value:setsDone},
  {id:'all',icon:'💎',title:'Mind a hat gyűjtemény',goal:6,value:setsDone},
- {id:'gold',icon:'✨',title:'10 aranykincs',goal:10,value:l=>Object.values(l.items).filter(n=>n===2).length}
+ {id:'gold',icon:'✨',title:'10 aranykincs',goal:10,value:l=>Object.values(l.items).filter(n=>n===2).length},
+ {id:'style',icon:'👒',title:'Divatcica · 10 ruha',goal:10,value:l=>clothes.filter(c=>l.owned.includes(c.id)).length},
+ {id:'artist',icon:'🎨',title:'Bundafestő · 7 spray',goal:7,value:l=>furs.filter(c=>l.owned.includes(c.id)).length}
 ].map(Object.freeze));
 
 export const claimed=(log,date=new Date())=>Boolean(log.days[dayKey(date)]?.includes(slotOf(date)));
 // Előbb minden kincsből jön egy, utána az aranyváltozatok. Ismétlődő, üres ajándék nincs.
 export function claim(log,date=new Date(),random=Math.random){
- if(claimed(log,date))return {log,fresh:false,badges:[]};
+ if(claimed(log,date))return {log:{...log,snacked:false},fresh:false,badges:[]};
  const day=dayKey(date),days={...log.days,[day]:[...(log.days[day]??[]),slotOf(date)]};
  for(const old of Object.keys(days).sort().slice(0,-KEPT_DAYS))delete days[old];
  const missing=treasures.filter(i=>!log.items[i]),plain=treasures.filter(i=>log.items[i]===1),pool=missing.length?missing:plain;
  const item=pool.length?pool[Math.min(pool.length-1,Math.floor(random()*pool.length))]:null;
  const items=item?{...log.items,[item]:(log.items[item]??0)+1}:log.items;
- const next={...log,total:log.total+1,days,items},s=streak(next,date);
+ const pick=list=>list[Math.min(list.length-1,Math.floor(random()*list.length))],wanted=extras.filter(id=>!log.owned.includes(id));
+ // Minden fogmosás hoz egy új holmit Derpynek, amíg van, és két falatot.
+ const extra=wanted.length?pick(wanted):null,owned=extra?[...log.owned,extra]:log.owned,snacks=[pick(foods),pick(foods)],food={...log.food};
+ for(const {id} of snacks)food[id]=Math.min(MAX_FOOD,(food[id]??0)+1);
+ const next={...log,total:log.total+1,days,items,owned,food,snacked:false},s=streak(next,date);
  const badges=badgeList.filter(b=>!log.badges.includes(b.id)&&b.value(next,s)>=b.goal);
  next.badges=[...log.badges,...badges.map(b=>b.id)];
- return {log:next,fresh:true,item,gold:Boolean(item&&!missing.length),badges,fullDay:days[day].length===2,streak:s,
-  clothing:wardrobe(next.total).find(c=>c.need===next.total)??null};
+ return {log:next,fresh:true,item,gold:Boolean(item&&!missing.length),badges,fullDay:days[day].length===2,streak:s,extra,snacks};
 }
+export function feed(log,id){
+ if(!(log.food[id]>0))return log;
+ return {...log,food:{...log.food,[id]:log.food[id]-1},snacked:true};
+}
+export const dirty=(log,date=new Date())=>log.snacked||!claimed(log,date);
 export function month(log,year,index,date=new Date()){
  const {saved}=streak(log,date),first=new Date(year,index,1),blanks=(first.getDay()+6)%7,length=new Date(year,index+1,0).getDate(),today=dayKey(date);
  return {blanks,days:Array.from({length},(_,i)=>{
