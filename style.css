@@ -55,6 +55,7 @@ h2{margin:18px 0 8px;font-size:20px;font-weight:850}
 body[data-tab=derpy] .panel{display:none}body[data-tab=derpy] #cat{width:min(80vw,340px,40vh);margin-bottom:0}body[data-tab=derpy] .play{display:grid;grid-template-columns:1fr}
 .playing .panel,.done .panel{display:block!important}
 .snack{position:fixed;z-index:6;font-size:60px;line-height:1;pointer-events:none;transform:translate(-50%,-50%);animation:toMouth .65s cubic-bezier(.4,-.3,.7,1) both}@keyframes toMouth{to{transform:translate(calc(var(--x) - 50%),calc(var(--y) - 50%)) scale(.35)}}
+.talk svg:not(.running){animation:talk .22s ease-in-out infinite alternate;transform-origin:50% 90%}@keyframes talk{to{transform:translateY(-3px) scale(1.012,.985)}}#cat{cursor:pointer}
 .chew{animation:chew .16s ease-in-out 8 alternate;transform-origin:50% 90%}@keyframes chew{to{transform:scale(1.04,.93)}}
 .puff{position:absolute;inset:-4%;border-radius:50%;background:radial-gradient(closest-side,#fff,#ffffffb0 55%,#fff0);animation:puff .9s ease-out both}@keyframes puff{0%{opacity:0;transform:scale(.4)}25%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
 .playing .prizes,.playing #today{display:none}

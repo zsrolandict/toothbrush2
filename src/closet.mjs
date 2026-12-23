@@ -59,11 +59,13 @@ export function can(id){
 export const wearPicture=id=>{const c=clothes.find(x=>x.id===id);return `<svg viewBox="${c.view}" aria-hidden="true">${c.art}</svg>`;};
 
 export const scenes=Object.freeze([
- ['ej','Éjszakai város','assets/ej.svg'],['furdo','Fürdőszoba'],['part','Naplementés part'],['erdo','Varázserdő'],['ur','Világűr'],['cukor','Cukorkaország'],['tenger','Tenger mélye'],['ho','Havas hegyek'],['szinpad','Koncertszínpad']
+ ['ej','Derpy városa','assets/ej.svg'],['furdo','Fürdőszoba'],['part','Naplementés part'],['erdo','Varázserdő'],['ur','Világűr'],['cukor','Cukorkaország'],['tenger','Tenger mélye'],['ho','Havas hegyek'],['szinpad','Koncertszínpad']
 ].map(([id,title,file])=>Object.freeze({id,title,file:file??`assets/hatter/${id}.svg`})));
 export const foods=Object.freeze([
  ['apple','🍎','Alma'],['pizza','🍕','Pizza'],['donut','🍩','Fánk'],['icecream','🍦','Fagyi'],['fish','🍣','Szusi'],['cookie','🍪','Süti'],['berry','🍓','Eper'],['melon','🍉','Dinnye'],['burger','🍔','Hamburger'],['cake','🍰','Torta'],['cheese','🧀','Sajt'],['choco','🍫','Csoki']
 ].map(([id,icon,title])=>Object.freeze({id,icon,title})));
+// Derpy városában a játék napszaka szerint kel fel a nap.
+export const sceneFile=(id,part)=>id==='ej'&&part==='reggel'?'assets/reggel.svg':scenes.find(s=>s.id===id).file;
 // Ami alapból Derpyé, és amit fogmosással lehet megnyerni.
 export const starters=Object.freeze(['bow','tiger','violet','ej']);
 export const belongings=Object.freeze([...clothes,...furs,...scenes].map(x=>x.id));

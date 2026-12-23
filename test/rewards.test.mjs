@@ -71,3 +71,7 @@ test('every belonging is won once, then gifts still work',()=>{
  for(const c of clothes)for(const [,name] of c.art.matchAll(/url\(#(\w+)\)/g))assert.ok(paints.includes(`id="${name}"`),c.id+' '+name);
  for(const f of furs){assert.doesNotMatch(can(f.id),/NaN|undefined/);for(let y=60;y<370;y+=5)for(let x=35;x<365;x+=5)assert.ok(f.coats[f.pick(x,y)],f.id);}
 });
+test('a brushing after midnight still belongs to the evening before',()=>{
+ let log=claim(emptyLog(),at(1,7)).log;const late=claim(log,new Date(2026,0,2,1));assert.equal(late.fullDay,true);assert.deepEqual(late.log.days,{'2026-01-01':['reggel','este']});
+ assert.equal(claimed(late.log,new Date(2026,0,2,3)),true);assert.equal(claimed(late.log,new Date(2026,0,2,5)),false);assert.equal(streak(late.log,new Date(2026,0,2,1)).days,1);
+});

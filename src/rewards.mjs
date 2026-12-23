@@ -4,7 +4,9 @@ import {belongings,starters,clothes,furs,scenes,foods,slotsOfBody} from './close
 export const LOG_KEY='fogmosas.naplo.v1',KEPT_DAYS=800,MAX_SHIELDS=2,MAX_FOOD=99;
 export const slots=Object.freeze(['reggel','este']);
 export const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-export const slotOf=(d=new Date())=>d.getHours()<14?'reggel':'este';
+// A telefon órája dönt: hajnali 4 és délután 2 között reggel van, utána este. Az éjfél utáni fogmosás még az előző estéhez tartozik.
+export const slotOf=(d=new Date())=>d.getHours()>=4&&d.getHours()<14?'reggel':'este';
+export const brushDay=(d=new Date())=>dayKey(d.getHours()<4?new Date(d.getFullYear(),d.getMonth(),d.getDate()-1):d);
 const nextDay=key=>{const [y,m,d]=key.split('-').map(Number);return dayKey(new Date(y,m-1,d+1));};
 
 export const sets=treasureSets;
@@ -67,7 +69,7 @@ export function importLog(text){
 // Egy nap akkor teljes, ha reggel és este is volt fogmosás. A mai, még nyitott nap nem szakít meg semmit.
 // Minden hetedik teljes nap után pajzs jár; egy pajzs egy kihagyott napot véd meg.
 export function streak(log,date=new Date()){
- const today=dayKey(date),keys=Object.keys(log.days).filter(k=>k<=today).sort();
+ const today=brushDay(date),keys=Object.keys(log.days).filter(k=>k<=today).sort();
  let days=0,best=0,shields=0;const saved=[];
  if(keys.length)for(let key=keys[0];key<=today;key=nextDay(key)){
   if(log.days[key]?.length===2){days++;best=Math.max(best,days);if(days%7===0)shields=Math.min(MAX_SHIELDS,shields+1);}
@@ -97,11 +99,11 @@ export const badgeList=Object.freeze([
  {id:'artist',icon:'🎨',title:'Bundafestő · 7 spray',goal:7,value:l=>furs.filter(c=>l.owned.includes(c.id)).length}
 ].map(Object.freeze));
 
-export const claimed=(log,date=new Date())=>Boolean(log.days[dayKey(date)]?.includes(slotOf(date)));
+export const claimed=(log,date=new Date())=>Boolean(log.days[brushDay(date)]?.includes(slotOf(date)));
 // Előbb minden kincsből jön egy, utána az aranyváltozatok. Ismétlődő, üres ajándék nincs.
 export function claim(log,date=new Date(),random=Math.random){
  if(claimed(log,date))return {log:{...log,snacked:false},fresh:false,badges:[]};
- const day=dayKey(date),days={...log.days,[day]:[...(log.days[day]??[]),slotOf(date)]};
+ const day=brushDay(date),days={...log.days,[day]:[...(log.days[day]??[]),slotOf(date)]};
  for(const old of Object.keys(days).sort().slice(0,-KEPT_DAYS))delete days[old];
  const missing=treasures.filter(i=>!log.items[i]),plain=treasures.filter(i=>log.items[i]===1),pool=missing.length?missing:plain;
  const item=pool.length?pool[Math.min(pool.length-1,Math.floor(random()*pool.length))]:null;
@@ -121,7 +123,7 @@ export function feed(log,id){
 }
 export const dirty=(log,date=new Date())=>log.snacked||!claimed(log,date);
 export function month(log,year,index,date=new Date()){
- const {saved}=streak(log,date),first=new Date(year,index,1),blanks=(first.getDay()+6)%7,length=new Date(year,index+1,0).getDate(),today=dayKey(date);
+ const {saved}=streak(log,date),first=new Date(year,index,1),blanks=(first.getDay()+6)%7,length=new Date(year,index+1,0).getDate(),today=brushDay(date);
  return {blanks,days:Array.from({length},(_,i)=>{
   const key=dayKey(new Date(year,index,i+1)),done=log.days[key]??[];
   return {day:i+1,done,full:done.length===2,saved:saved.includes(key),today:key===today,future:key>today};

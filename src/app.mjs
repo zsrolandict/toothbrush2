@@ -1,15 +1,27 @@
 import {createBrushSession,connectBrush,brushRequest,zones} from './brush.mjs';
-import {slots,slotOf,dayKey,claimed,claim,loadLog,saveLog,exportLog,importLog,streak,month,sets,treasures,badgeList,feed,dirty,MAX_SHIELDS} from './rewards.mjs';
+import {slots,slotOf,brushDay,dayKey,claimed,claim,loadLog,saveLog,exportLog,importLog,streak,month,sets,treasures,badgeList,feed,dirty,MAX_SHIELDS} from './rewards.mjs';
 import {cat} from './cat.mjs';
-import {clothes,furs,scenes,foods,can,wearPicture} from './closet.mjs';
+import {clothes,furs,scenes,sceneFile,foods,can,wearPicture} from './closet.mjs';
 import {treasure,picture,paints,tiers,hyphenate} from './treasures.mjs';
-import {sound,wake,music,chime,say,meow,crunch,hush} from './sound.mjs';
+import {sound,wake,music,chime,say,speaks,meow,crunch,hush} from './sound.mjs';
 
 const $=id=>document.getElementById(id),bluetooth=navigator.bluetooth;
 const clock=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 let log=null,remembered=null,stop=()=>{};
 document.body.insertAdjacentHTML('beforeend',paints);
 const derpy=cat($('cat'));
+const any=list=>list[Math.floor(Math.random()*list.length)];
+const cheers=['Szuper, csak így tovább!','Hű, de habos! Nagyon ügyes vagy!','Csikiz a fogkefe! Hihihi!','Érzem, ahogy fénylik a fogam!','Körbe-körbe, szép lassan!','A hátsó fogakat se hagyd ki!','Mi vagyunk a legjobb csapat!'];
+const chatter=()=>slotOf()==='reggel'
+ ?['Jó reggelt! Hol a fogkefém?','Miau! Ma is ragyogni fogunk!','Szép napunk lesz, érzem a bajszomon!','Hihihi, ez csikis!','Mit reggelizünk?']
+ :['Jó estét! Mossunk fogat alvás előtt!','Ásítok egy nagyot, de előbb a fogkefe!','Tiszta foggal szebbet álmodom!','Hihihi, ez csikis!','Mesélsz valamit, amíg mosakszunk?'];
+sound.talking=on=>$('cat').classList.toggle('talk',on);
+$('cat').onclick=()=>{
+ if(document.body.className)return;
+ wake();derpy.chew();
+ if(speaks()===false){meow();tell('Derpy most csak nyávog. A telefon beállításaiban a „Szövegfelolvasás” résznél töltsd le a magyar hangot, és beszélni is fog!');return;}
+ const words=any(chatter());meow();tell(words);setTimeout(()=>say(words),850);
+};
 
 function el(tag,text,parent){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;}
 function button(text,action,main=false){const b=el('button',text,$('actions'));b.onclick=action;if(main)b.className='main';return b;}
@@ -18,7 +30,7 @@ function battery(value){$('battery').hidden=!(value<=15);$('battery').textConten
 
 const months=['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
 let view=new Date(),current='calendar';
-const look=()=>{derpy.dress(log.wear);derpy.spray(log.fur);derpy.paint({dirty:dirty(log)});$('scene').style.backgroundImage=`url("${scenes.find(s=>s.id===log.scene).file}")`;};
+const look=()=>{derpy.dress(log.wear);derpy.spray(log.fur);derpy.paint({dirty:dirty(log)});$('scene').style.backgroundImage=`url("${sceneFile(log.scene,slotOf())}")`;};
 function change(next){if(store(next)){look();rewards();}}
 let corner='food';
 const corners={
@@ -40,7 +52,7 @@ const tabs={
   if(corner==='food'){
    const say1=log.snacked?'Nyam-nyam! Derpy fogai maszatosak lettek. Mossuk meg!':'Koppints egy falatra, és Derpy megeszi!';info.textContent=say1;
    for(const f of [...foods].sort((a,b)=>(log.food[b.id]>0)-(log.food[a.id]>0))){
-    const n=log.food[f.id]??0,pic=card(f.title,n>0,null,b=>{wake();const from=b.querySelector('span');const next=feed(log,f.id);if(!store(next))return;fly(from,f.icon);crunch();rewards();});
+    const n=log.food[f.id]??0,pic=card(f.title,n>0,null,b=>{wake();const from=b.querySelector('span');const next=feed(log,f.id);if(!store(next))return;fly(from,f.icon);crunch();setTimeout(()=>say(any([`${f.title}! Ez a kedvencem!`,'Nyam-nyam, de finom!','Hamm! Kérek még!'])),1500);rewards();});
     pic.textContent=f.icon;el('i',n,pic.parentNode);
    }
    return;
@@ -51,11 +63,11 @@ const tabs={
    const on=corner==='clothes'?log.wear[x.slot]===x.id:corner==='furs'?log.fur===x.id:log.scene===x.id;
    const pic=card(x.title,log.owned.includes(x.id),on,()=>{
     wake();chime();
-    if(corner==='clothes'){const wear={...log.wear};if(on)delete wear[x.slot];else wear[x.slot]=x.id;change({...log,wear});}
-    else if(corner==='furs'){puff();change({...log,fur:x.id});}
+    if(corner==='clothes'){const wear={...log.wear};if(on)delete wear[x.slot];else wear[x.slot]=x.id;change({...log,wear});if(!on)say(any(['Na, hogy áll?','Hű, de csinos vagyok!','Ebben megyek a bálba!']));}
+    else if(corner==='furs'){puff();change({...log,fur:x.id});say(any(['Hűha, új bundám van!','Nézd, milyen színes vagyok!']));}
     else change({...log,scene:x.id});
    });
-   if(art)pic.innerHTML=art(x.id);else pic.style.backgroundImage=`url("${x.file}")`;
+   if(art)pic.innerHTML=art(x.id);else pic.style.backgroundImage=`url("${sceneFile(x.id,slotOf())}")`;
   }
  }],
  calendar:['📅','Naptár',box=>{
@@ -74,10 +86,11 @@ const tabs={
    cell.setAttribute('role','img');cell.setAttribute('aria-label',months[m]+' '+d.day+'.: '+(d.done.join(' és ')||'nincs fogmosás')+(d.saved?', pajzs védte':''));
   }
   el('p',`🔥 ${s.days} napos sorozat · rekord: ${s.best} · 🛡️ ${s.shields} / ${MAX_SHIELDS}`,box);
-  el('p','☀️ + 🌙 = teljes nap. Hét teljes nap után pajzsot kapsz, amely megvéd egy kimaradt napot.',box).className='hint';
+  el('p','☀️ + 🌙 = teljes nap. Délután 2-ig reggelnek számít, utána estének. Hét teljes nap után pajzsot kapsz, amely megvéd egy kimaradt napot.',box).className='hint';
  }],
  treasures:['🎁','Kincsek',box=>{
   el('p',`${Object.keys(log.items).length} / ${treasures.length} kincs · ✨ ${Object.values(log.items).filter(n=>n===2).length} arany`,box);
+  el('p',`Reggel és este is jár egy új kincs, ha végigmossátok a két percet. ${claimed(log)?'A következő: '+(slotOf()==='reggel'?'ma este.':'holnap reggel.'):'A következőt már most megszerezhetitek!'}`,box).className='hint';
   for(const set of sets){
    const have=set.items.filter(i=>log.items[i]).length;
    el('h2',set.title+(have===set.items.length?' ✅':` · ${have} / ${set.items.length}`),box);
@@ -120,7 +133,7 @@ const tabs={
 function puff(){const n=el('div','',$('cat'));n.className='puff';setTimeout(()=>n.remove(),900);}
 function rewards(){
  document.body.dataset.tab=current;
- const s=streak(log),done=log.days[dayKey()]??[];
+ const s=streak(log),done=log.days[brushDay()]??[];
  $('flame').textContent='🔥 '+s.days;$('flame').setAttribute('aria-label',s.days+' napos sorozat');
  $('today').replaceChildren();
  for(const slot of slots){const n=el('span',(slot==='reggel'?'☀️ Reggel':'🌙 Este')+(done.includes(slot)?' ✅':''),$('today'));n.className=done.includes(slot)?'ok':'';}
@@ -176,18 +189,19 @@ function finish(){
  },true);
 }
 async function play(useBrush){
- stop();hush();$('actions').replaceChildren();
+ stop();hush();sound.evening=slotOf()==='este';$('actions').replaceChildren();
  navigator.storage?.persist?.().catch(()=>{});
  const session=play.session??=createBrushSession();
- let closed=false,link=null,timer=null,lock=null,zone=-1,was=false;
+ let closed=false,link=null,timer=null,lock=null,zone=-1,was=false,cheered=-1;
  stop=()=>{if(closed)return;closed=true;clearInterval(timer);link?.close();lock?.release().catch(()=>{});};
  const mine=stop;
  const show=()=>{
   const v=session.view;derpy.paint({...v,dirty:dirty(log)});$('cat').style.setProperty('--share',v.share*100+'%');$('time').textContent=clock(v.seconds);
   if(v.done){$('time').textContent=clock(v.goal);mine();play.session=null;finish();return;}
   if(v.running&&(!was||v.zone!==zone)){if(zone>=0&&v.zone>zone)chime();zone=v.zone;tell(zones[zone],true);}
+  else if(v.running&&v.seconds%30>=14&&cheered!==v.zone){cheered=v.zone;say(any(cheers));}
   else if(was&&!v.running)tell('Derpy megvár. Folytassuk, ha készen állsz!',true);
-  if(was!==v.running){music(v.running);document.body.className=v.running?'playing':'';}
+  if(was!==v.running){music(v.running,v.seconds);document.body.className=v.running?'playing':'';}
   was=v.running;
  };
  navigator.wakeLock?.request('screen').then(l=>{if(closed)l.release();else lock=l;}).catch(()=>{});
@@ -220,8 +234,10 @@ async function play(useBrush){
 $('sound').onclick=()=>{
  sound.on=!sound.on;$('sound').textContent=sound.on?'🔊':'🔇';$('sound').setAttribute('aria-pressed',String(sound.on));
  try{localStorage.setItem('fogmosas.hang',sound.on?'1':'0');}catch{}
- if(sound.on){wake();music(document.body.className==='playing');}else hush();
+ if(sound.on){wake();if(document.body.className==='playing')music(true);}else hush();
 };
+// Ha a lap estig nyitva marad, visszatéréskor is a helyes napszak látszik.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&log&&!document.body.className&&!play.session){look();rewards();}});
 try{if(localStorage.getItem('fogmosas.hang')==='0')$('sound').click();}catch{}
 try{log=loadLog(localStorage);home();}
 catch{tell('A fogmosásnapló nem olvasható, ezért nem írtuk felül. Kérj segítséget egy felnőttől!');}
