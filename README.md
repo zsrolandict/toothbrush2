@@ -1,9 +1,11 @@
-# Fogkefe próba
+# Pamacs fogat mos
 
-Egyoldalas teszt, amely Web Bluetooth-on élőben kiolvassa egy Sonicare For Kids (HX63xx) fogkefe adatait: állapot, mosási idő, cél, mód, akku.
+Magyar fogmosós játék, amelyet egy Bluetooth-os Sonicare For Kids (HX63xx) fogkefe irányít. Amíg megy a kefe, Pamacs fogai tisztulnak. Két perc után matrica jár, reggel és este egy-egy, a fogmosások számával pedig Pamacs ruhái is megnyílnak.
 
-- Android Chrome kell hozzá, és `https://` cím.
-- Külső függősége nincs, minden az `index.html`-ben van.
-- Nem hivatalos projekt, nincs kapcsolatban a Philipsszel.
+- **Játék:** https://zsrolandict.github.io/toothbrush2/ (Android, Chrome). Bluetooth nélkül kétperces óra indítható.
+- **Műszaki próba naplóval:** [proba.html](https://zsrolandict.github.io/toothbrush2/proba.html)
+- A kefe csak időt és állapotot küld. Azt nem tudja a játék, hogy ki hol és milyen jól mos.
+- A napló a böngészőben marad, semmit nem küld el. A kefe sorozatszámát nem olvassa ki.
+- Teszt: `npm test`. Külső függőség és hangfájl nincs, a rajz saját.
 
-A Bluetooth-azonosítók forrása: [mtheli/philips_sonicare_ble](https://github.com/mtheli/philips_sonicare_ble) (MIT).
+Nem hivatalos projekt, nincs kapcsolatban a Philipsszel. A Bluetooth-azonosítók forrása: [mtheli/philips_sonicare_ble](https://github.com/mtheli/philips_sonicare_ble) (MIT).
